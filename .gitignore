@@ -1,0 +1,41 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Build outputs
+dist/
+target/
+*.tsbuildinfo
+
+# Environment
+.env
+.env.*
+!.env.example
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Tauri
+packages/app-desktop/src-tauri/target/
+packages/app-desktop/src-tauri/gen/
+
+# Test
+playwright-report/
+test-results/
+coverage/
+
+# Claude Code
+.claude/
+
+# Docs
+docs/
+
+# Misc
+*.log

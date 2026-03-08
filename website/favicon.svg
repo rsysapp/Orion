@@ -1,0 +1,133 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <!-- Background gradient -->
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0f0f2e"/>
+      <stop offset="50%" stop-color="#0a0a20"/>
+      <stop offset="100%" stop-color="#060614"/>
+    </linearGradient>
+    <!-- Star glow -->
+    <radialGradient id="starGlow">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="1"/>
+      <stop offset="40%" stop-color="#c7d2fe" stop-opacity="0.8"/>
+      <stop offset="100%" stop-color="#6366f1" stop-opacity="0"/>
+    </radialGradient>
+    <!-- Belt glow -->
+    <radialGradient id="beltGlow">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="1"/>
+      <stop offset="35%" stop-color="#818cf8" stop-opacity="0.9"/>
+      <stop offset="100%" stop-color="#6366f1" stop-opacity="0"/>
+    </radialGradient>
+    <!-- Accent star glow (Betelgeuse - warm) -->
+    <radialGradient id="warmGlow">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="1"/>
+      <stop offset="30%" stop-color="#fbbf24" stop-opacity="0.8"/>
+      <stop offset="100%" stop-color="#f59e0b" stop-opacity="0"/>
+    </radialGradient>
+    <!-- Accent star glow (Rigel - cool blue) -->
+    <radialGradient id="coolGlow">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="1"/>
+      <stop offset="30%" stop-color="#22d3ee" stop-opacity="0.8"/>
+      <stop offset="100%" stop-color="#0ea5e9" stop-opacity="0"/>
+    </radialGradient>
+    <!-- Subtle nebula glow behind belt -->
+    <radialGradient id="nebulaGlow" cx="50%" cy="50%">
+      <stop offset="0%" stop-color="#6366f1" stop-opacity="0.12"/>
+      <stop offset="60%" stop-color="#4f46e5" stop-opacity="0.05"/>
+      <stop offset="100%" stop-color="#6366f1" stop-opacity="0"/>
+    </radialGradient>
+    <!-- Drop shadow for depth -->
+    <filter id="softGlow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur in="SourceGraphic" stdDeviation="6"/>
+    </filter>
+    <filter id="bigGlow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur in="SourceGraphic" stdDeviation="12"/>
+    </filter>
+  </defs>
+
+  <!-- Background rounded square -->
+  <rect width="512" height="512" rx="108" fill="url(#bg)"/>
+
+  <!-- Subtle border -->
+  <rect width="510" height="510" x="1" y="1" rx="107" fill="none" stroke="#6366f1" stroke-opacity="0.15" stroke-width="1.5"/>
+
+  <!-- Nebula glow behind the belt area -->
+  <ellipse cx="256" cy="268" rx="160" ry="80" fill="url(#nebulaGlow)"/>
+
+  <!-- Constellation lines (drawn first, behind stars) -->
+  <g stroke="#818cf8" stroke-opacity="0.2" stroke-width="2" stroke-linecap="round">
+    <!-- Betelgeuse to Bellatrix (shoulders) -->
+    <line x1="148" y1="148" x2="364" y2="158"/>
+    <!-- Betelgeuse down to belt -->
+    <line x1="148" y1="148" x2="192" y2="256"/>
+    <!-- Bellatrix down to belt -->
+    <line x1="364" y1="158" x2="320" y2="256"/>
+    <!-- Belt connections -->
+    <line x1="192" y1="256" x2="256" y2="268"/>
+    <line x1="256" y1="268" x2="320" y2="256"/>
+    <!-- Belt down to Saiph -->
+    <line x1="192" y1="256" x2="168" y2="380"/>
+    <!-- Belt down to Rigel -->
+    <line x1="320" y1="256" x2="344" y2="370"/>
+    <!-- Saiph to Rigel (feet) -->
+    <line x1="168" y1="380" x2="344" y2="370"/>
+  </g>
+
+  <!-- Glow layers for major stars -->
+  <g filter="url(#bigGlow)" opacity="0.5">
+    <!-- Betelgeuse glow -->
+    <circle cx="148" cy="148" r="18" fill="#fbbf24"/>
+    <!-- Rigel glow -->
+    <circle cx="344" cy="370" r="16" fill="#22d3ee"/>
+  </g>
+
+  <g filter="url(#softGlow)" opacity="0.4">
+    <!-- Belt glow -->
+    <circle cx="192" cy="256" r="12" fill="#818cf8"/>
+    <circle cx="256" cy="268" r="12" fill="#818cf8"/>
+    <circle cx="320" cy="256" r="12" fill="#818cf8"/>
+  </g>
+
+  <!-- ========= STARS ========= -->
+
+  <!-- Betelgeuse (top-left shoulder) — warm/amber -->
+  <circle cx="148" cy="148" r="14" fill="url(#warmGlow)"/>
+  <circle cx="148" cy="148" r="6" fill="#ffffff"/>
+
+  <!-- Bellatrix (top-right shoulder) -->
+  <circle cx="364" cy="158" r="11" fill="url(#starGlow)"/>
+  <circle cx="364" cy="158" r="4.5" fill="#ffffff"/>
+
+  <!-- Orion's Belt — 3 aligned stars, the signature -->
+  <circle cx="192" cy="256" r="11" fill="url(#beltGlow)"/>
+  <circle cx="192" cy="256" r="4.5" fill="#ffffff"/>
+
+  <circle cx="256" cy="268" r="12" fill="url(#beltGlow)"/>
+  <circle cx="256" cy="268" r="5" fill="#ffffff"/>
+
+  <circle cx="320" cy="256" r="11" fill="url(#beltGlow)"/>
+  <circle cx="320" cy="256" r="4.5" fill="#ffffff"/>
+
+  <!-- Saiph (bottom-left foot) -->
+  <circle cx="168" cy="380" r="10" fill="url(#starGlow)"/>
+  <circle cx="168" cy="380" r="4" fill="#ffffff"/>
+
+  <!-- Rigel (bottom-right foot) — cool blue -->
+  <circle cx="344" cy="370" r="12" fill="url(#coolGlow)"/>
+  <circle cx="344" cy="370" r="5" fill="#ffffff"/>
+
+  <!-- Small accent stars (sword area / background) -->
+  <circle cx="240" cy="310" r="3" fill="#ffffff" opacity="0.5"/>
+  <circle cx="248" cy="328" r="2.5" fill="#ffffff" opacity="0.4"/>
+  <circle cx="256" cy="346" r="2" fill="#ffffff" opacity="0.3"/>
+
+  <!-- Tiny ambient stars -->
+  <circle cx="100" cy="90" r="1.5" fill="#ffffff" opacity="0.3"/>
+  <circle cx="400" cy="100" r="1.2" fill="#ffffff" opacity="0.25"/>
+  <circle cx="420" cy="420" r="1.5" fill="#ffffff" opacity="0.3"/>
+  <circle cx="90" cy="430" r="1.2" fill="#ffffff" opacity="0.2"/>
+  <circle cx="300" cy="110" r="1" fill="#ffffff" opacity="0.2"/>
+  <circle cx="200" cy="420" r="1" fill="#ffffff" opacity="0.25"/>
+  <circle cx="380" cy="290" r="1" fill="#ffffff" opacity="0.15"/>
+  <circle cx="120" cy="310" r="1.2" fill="#ffffff" opacity="0.2"/>
+</svg>

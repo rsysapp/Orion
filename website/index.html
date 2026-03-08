@@ -1,0 +1,1520 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Orion Explorer — Navigate Your Universe of Files</title>
+    <meta name="description" content="A modern, cross-platform file manager built for power users. Fast, beautiful, and designed for the way you work.">
+    <link rel="icon" type="image/svg+xml" href="../packages/app-desktop/src-tauri/icons/orion.svg">
+    <link rel="icon" type="image/png" sizes="32x32" href="../packages/app-desktop/src-tauri/icons/32x32.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300;1,9..40,400&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --void: #050510;
+            --deep: #0a0a1a;
+            --surface: #0f0f24;
+            --surface-raised: #14142e;
+            --border: rgba(99, 102, 241, 0.12);
+            --border-bright: rgba(99, 102, 241, 0.25);
+            --text: #e2e4f0;
+            --text-dim: #7a7d9e;
+            --text-bright: #ffffff;
+            --accent: #6366f1;
+            --accent-bright: #818cf8;
+            --cyan: #22d3ee;
+            --cyan-dim: rgba(34, 211, 238, 0.15);
+            --magenta: #c084fc;
+            --nebula-1: #1e1b4b;
+            --nebula-2: #0c1445;
+            --star-glow: rgba(255, 255, 255, 0.9);
+        }
+
+        html {
+            scroll-behavior: smooth;
+            background: var(--void);
+        }
+
+        body {
+            font-family: 'DM Sans', sans-serif;
+            color: var(--text);
+            background: var(--void);
+            overflow-x: hidden;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+
+        h1, h2, h3, h4, h5 {
+            font-family: 'Syne', sans-serif;
+            color: var(--text-bright);
+            letter-spacing: -0.02em;
+        }
+
+        /* =========================================
+           STAR FIELD CANVAS
+           ========================================= */
+        #starfield {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        /* =========================================
+           NEBULA BACKGROUND
+           ========================================= */
+        .nebula {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            pointer-events: none;
+            opacity: 0.5;
+        }
+
+        .nebula::before {
+            content: '';
+            position: absolute;
+            top: -20%;
+            right: -15%;
+            width: 70vw;
+            height: 70vw;
+            border-radius: 50%;
+            background: radial-gradient(ellipse, rgba(99, 102, 241, 0.08) 0%, transparent 70%);
+            filter: blur(80px);
+        }
+
+        .nebula::after {
+            content: '';
+            position: absolute;
+            bottom: -10%;
+            left: -10%;
+            width: 50vw;
+            height: 50vw;
+            border-radius: 50%;
+            background: radial-gradient(ellipse, rgba(34, 211, 238, 0.05) 0%, transparent 70%);
+            filter: blur(100px);
+        }
+
+        /* =========================================
+           CONTENT WRAPPER
+           ========================================= */
+        .content {
+            position: relative;
+            z-index: 1;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 24px;
+        }
+
+        /* =========================================
+           NAVIGATION
+           ========================================= */
+        nav {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 100;
+            padding: 20px 0;
+            transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        nav.scrolled {
+            padding: 12px 0;
+            background: rgba(5, 5, 16, 0.85);
+            backdrop-filter: blur(20px) saturate(180%);
+            -webkit-backdrop-filter: blur(20px) saturate(180%);
+            border-bottom: 1px solid var(--border);
+        }
+
+        nav .container {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            text-decoration: none;
+        }
+
+        .logo-icon {
+            width: 36px;
+            height: 36px;
+            position: relative;
+        }
+
+        .logo-icon svg {
+            width: 100%;
+            height: 100%;
+        }
+
+        .logo-text {
+            font-family: 'Syne', sans-serif;
+            font-weight: 700;
+            font-size: 1.25rem;
+            color: var(--text-bright);
+            letter-spacing: -0.03em;
+        }
+
+        .logo-text span {
+            color: var(--accent-bright);
+        }
+
+        .nav-links {
+            display: flex;
+            align-items: center;
+            gap: 36px;
+            list-style: none;
+        }
+
+        .nav-links a {
+            color: var(--text-dim);
+            text-decoration: none;
+            font-size: 0.875rem;
+            font-weight: 400;
+            letter-spacing: 0.01em;
+            transition: color 0.2s;
+        }
+
+        .nav-links a:hover {
+            color: var(--text-bright);
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 24px;
+            border-radius: 10px;
+            font-family: 'DM Sans', sans-serif;
+            font-weight: 500;
+            font-size: 0.875rem;
+            text-decoration: none;
+            transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+            cursor: pointer;
+            border: none;
+            position: relative;
+        }
+
+        .btn-primary {
+            background: var(--accent);
+            color: white;
+            box-shadow: 0 0 30px rgba(99, 102, 241, 0.2), inset 0 1px 0 rgba(255,255,255,0.1);
+        }
+
+        .btn-primary:hover {
+            background: var(--accent-bright);
+            box-shadow: 0 0 50px rgba(99, 102, 241, 0.35), inset 0 1px 0 rgba(255,255,255,0.15);
+            transform: translateY(-1px);
+        }
+
+        .btn-ghost {
+            background: transparent;
+            color: var(--text);
+            border: 1px solid var(--border-bright);
+        }
+
+        .btn-ghost:hover {
+            background: rgba(99, 102, 241, 0.06);
+            border-color: var(--accent);
+            color: var(--text-bright);
+        }
+
+        .btn-large {
+            padding: 14px 36px;
+            font-size: 1rem;
+            border-radius: 12px;
+        }
+
+        /* =========================================
+           HERO SECTION
+           ========================================= */
+        .hero {
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            padding: 120px 24px 80px;
+            position: relative;
+        }
+
+        .hero-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 16px 6px 8px;
+            border-radius: 100px;
+            background: rgba(99, 102, 241, 0.08);
+            border: 1px solid var(--border);
+            font-size: 0.8rem;
+            color: var(--accent-bright);
+            margin-bottom: 32px;
+            animation: fadeInUp 0.8s cubic-bezier(0.16, 1, 0.3, 1) both;
+        }
+
+        .hero-badge .dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--cyan);
+            box-shadow: 0 0 8px var(--cyan);
+            animation: pulse 2s ease-in-out infinite;
+        }
+
+        .hero h1 {
+            font-size: clamp(3rem, 7vw, 5.5rem);
+            font-weight: 800;
+            line-height: 1.05;
+            max-width: 800px;
+            margin-bottom: 24px;
+            animation: fadeInUp 0.8s cubic-bezier(0.16, 1, 0.3, 1) 0.1s both;
+        }
+
+        .hero h1 .gradient-text {
+            background: linear-gradient(135deg, var(--accent-bright), var(--cyan), var(--magenta));
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .hero-subtitle {
+            font-size: clamp(1.05rem, 2vw, 1.25rem);
+            color: var(--text-dim);
+            max-width: 560px;
+            line-height: 1.7;
+            margin-bottom: 48px;
+            animation: fadeInUp 0.8s cubic-bezier(0.16, 1, 0.3, 1) 0.2s both;
+        }
+
+        .hero-actions {
+            display: flex;
+            gap: 16px;
+            flex-wrap: wrap;
+            justify-content: center;
+            animation: fadeInUp 0.8s cubic-bezier(0.16, 1, 0.3, 1) 0.3s both;
+        }
+
+        .hero-platforms {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-top: 24px;
+            font-size: 0.8rem;
+            color: var(--text-dim);
+            animation: fadeInUp 0.8s cubic-bezier(0.16, 1, 0.3, 1) 0.4s both;
+        }
+
+        .hero-platforms svg {
+            width: 18px;
+            height: 18px;
+            opacity: 0.5;
+        }
+
+        /* =========================================
+           APP PREVIEW (MOCKUP)
+           ========================================= */
+        .app-preview {
+            padding: 0 24px 120px;
+            position: relative;
+        }
+
+        .app-preview .container {
+            max-width: 1100px;
+        }
+
+        .preview-window {
+            background: var(--surface);
+            border-radius: 16px;
+            border: 1px solid var(--border-bright);
+            overflow: hidden;
+            box-shadow:
+                0 0 0 1px rgba(99, 102, 241, 0.05),
+                0 20px 80px -20px rgba(0, 0, 0, 0.6),
+                0 0 120px -40px rgba(99, 102, 241, 0.12);
+            animation: fadeInUp 1s cubic-bezier(0.16, 1, 0.3, 1) 0.5s both;
+        }
+
+        .preview-titlebar {
+            display: flex;
+            align-items: center;
+            height: 44px;
+            padding: 0 16px;
+            background: var(--deep);
+            border-bottom: 1px solid var(--border);
+            gap: 8px;
+        }
+
+        .preview-dots {
+            display: flex;
+            gap: 6px;
+        }
+
+        .preview-dots span {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: var(--surface-raised);
+            border: 1px solid rgba(255,255,255,0.06);
+        }
+
+        .preview-dots span:nth-child(1) { background: #ff5f57; border-color: #e0443e; }
+        .preview-dots span:nth-child(2) { background: #febc2e; border-color: #dea123; }
+        .preview-dots span:nth-child(3) { background: #28c840; border-color: #1aab29; }
+
+        .preview-title {
+            flex: 1;
+            text-align: center;
+            font-size: 0.75rem;
+            color: var(--text-dim);
+            font-weight: 500;
+        }
+
+        .preview-body {
+            display: grid;
+            grid-template-columns: 220px 1fr 260px;
+            height: 480px;
+        }
+
+        .preview-sidebar {
+            background: rgba(10, 10, 26, 0.6);
+            border-right: 1px solid var(--border);
+            padding: 16px 0;
+        }
+
+        .preview-sidebar-section {
+            padding: 0 12px;
+            margin-bottom: 16px;
+        }
+
+        .preview-sidebar-label {
+            font-size: 0.6rem;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: var(--text-dim);
+            padding: 0 8px;
+            margin-bottom: 6px;
+            font-weight: 500;
+        }
+
+        .preview-sidebar-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 8px;
+            border-radius: 6px;
+            font-size: 0.78rem;
+            color: var(--text);
+            cursor: default;
+        }
+
+        .preview-sidebar-item.active {
+            background: rgba(99, 102, 241, 0.12);
+            color: var(--accent-bright);
+        }
+
+        .preview-sidebar-item svg {
+            width: 14px;
+            height: 14px;
+            opacity: 0.6;
+        }
+
+        .preview-sidebar-item.active svg {
+            opacity: 1;
+        }
+
+        .preview-main {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .preview-toolbar {
+            display: flex;
+            align-items: center;
+            height: 40px;
+            padding: 0 12px;
+            border-bottom: 1px solid var(--border);
+            gap: 6px;
+        }
+
+        .preview-nav-btn {
+            width: 26px;
+            height: 26px;
+            border-radius: 6px;
+            border: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--text-dim);
+        }
+
+        .preview-nav-btn svg {
+            width: 12px;
+            height: 12px;
+        }
+
+        .preview-addressbar {
+            flex: 1;
+            height: 26px;
+            background: var(--deep);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 0 10px;
+            display: flex;
+            align-items: center;
+            font-size: 0.72rem;
+            color: var(--text-dim);
+            margin: 0 6px;
+        }
+
+        .preview-addressbar span {
+            color: var(--accent-bright);
+        }
+
+        .preview-filelist {
+            flex: 1;
+            overflow: hidden;
+        }
+
+        .preview-file-header {
+            display: grid;
+            grid-template-columns: 1fr 80px 140px;
+            padding: 6px 14px;
+            font-size: 0.65rem;
+            color: var(--text-dim);
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            border-bottom: 1px solid var(--border);
+            font-weight: 500;
+        }
+
+        .preview-file-row {
+            display: grid;
+            grid-template-columns: 1fr 80px 140px;
+            padding: 5px 14px;
+            font-size: 0.78rem;
+            border-bottom: 1px solid rgba(255,255,255,0.02);
+            align-items: center;
+            transition: background 0.15s;
+        }
+
+        .preview-file-row:hover {
+            background: rgba(99, 102, 241, 0.04);
+        }
+
+        .preview-file-row.selected {
+            background: rgba(99, 102, 241, 0.1);
+        }
+
+        .preview-file-name {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .preview-file-icon {
+            width: 16px;
+            height: 16px;
+            border-radius: 3px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.55rem;
+        }
+
+        .preview-file-icon.folder { color: #60a5fa; }
+        .preview-file-icon.ts { color: #3b82f6; }
+        .preview-file-icon.json { color: #f59e0b; }
+        .preview-file-icon.md { color: #a78bfa; }
+        .preview-file-icon.rs { color: #f97316; }
+        .preview-file-icon.toml { color: #6ee7b7; }
+        .preview-file-icon.lock { color: #737373; }
+        .preview-file-icon.css { color: #06b6d4; }
+
+        .preview-file-size {
+            color: var(--text-dim);
+            text-align: right;
+            font-size: 0.72rem;
+        }
+
+        .preview-file-date {
+            color: var(--text-dim);
+            text-align: right;
+            font-size: 0.72rem;
+        }
+
+        .preview-panel {
+            background: rgba(10, 10, 26, 0.4);
+            border-left: 1px solid var(--border);
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .preview-panel-icon {
+            width: 64px;
+            height: 64px;
+            border-radius: 16px;
+            background: linear-gradient(135deg, rgba(99, 102, 241, 0.15), rgba(34, 211, 238, 0.1));
+            border: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 16px;
+            margin-top: 24px;
+            color: var(--accent-bright);
+            font-size: 1.5rem;
+        }
+
+        .preview-panel-name {
+            font-family: 'Syne', sans-serif;
+            font-weight: 600;
+            font-size: 0.9rem;
+            color: var(--text-bright);
+            margin-bottom: 4px;
+        }
+
+        .preview-panel-type {
+            font-size: 0.72rem;
+            color: var(--text-dim);
+            margin-bottom: 24px;
+        }
+
+        .preview-panel-meta {
+            width: 100%;
+        }
+
+        .preview-panel-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            border-bottom: 1px solid var(--border);
+            font-size: 0.72rem;
+        }
+
+        .preview-panel-row dt { color: var(--text-dim); }
+        .preview-panel-row dd { color: var(--text); font-weight: 500; }
+
+        .preview-statusbar {
+            height: 26px;
+            border-top: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            padding: 0 14px;
+            font-size: 0.65rem;
+            color: var(--text-dim);
+            grid-column: 1 / -1;
+            background: var(--deep);
+        }
+
+        /* =========================================
+           FEATURES SECTION
+           ========================================= */
+        .features {
+            padding: 120px 24px;
+            position: relative;
+        }
+
+        .section-label {
+            font-family: 'Syne', sans-serif;
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.15em;
+            color: var(--accent-bright);
+            margin-bottom: 16px;
+        }
+
+        .section-title {
+            font-size: clamp(2rem, 4vw, 3rem);
+            font-weight: 700;
+            line-height: 1.15;
+            margin-bottom: 20px;
+        }
+
+        .section-desc {
+            font-size: 1.1rem;
+            color: var(--text-dim);
+            max-width: 520px;
+            line-height: 1.7;
+            margin-bottom: 64px;
+        }
+
+        .features-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+        }
+
+        .feature-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 32px 28px;
+            transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .feature-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, var(--accent), transparent);
+            opacity: 0;
+            transition: opacity 0.4s;
+        }
+
+        .feature-card:hover {
+            border-color: var(--border-bright);
+            transform: translateY(-4px);
+            box-shadow: 0 20px 60px -15px rgba(99, 102, 241, 0.1);
+        }
+
+        .feature-card:hover::before {
+            opacity: 1;
+        }
+
+        .feature-icon {
+            width: 48px;
+            height: 48px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 20px;
+            font-size: 1.25rem;
+        }
+
+        .feature-icon.blue {
+            background: rgba(99, 102, 241, 0.1);
+            border: 1px solid rgba(99, 102, 241, 0.15);
+            color: var(--accent-bright);
+        }
+
+        .feature-icon.cyan {
+            background: var(--cyan-dim);
+            border: 1px solid rgba(34, 211, 238, 0.2);
+            color: var(--cyan);
+        }
+
+        .feature-icon.purple {
+            background: rgba(192, 132, 252, 0.1);
+            border: 1px solid rgba(192, 132, 252, 0.15);
+            color: var(--magenta);
+        }
+
+        .feature-card h3 {
+            font-size: 1.15rem;
+            font-weight: 700;
+            margin-bottom: 10px;
+        }
+
+        .feature-card p {
+            font-size: 0.9rem;
+            color: var(--text-dim);
+            line-height: 1.65;
+        }
+
+        /* =========================================
+           SPEED SECTION
+           ========================================= */
+        .speed {
+            padding: 100px 24px;
+            position: relative;
+        }
+
+        .speed .container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 80px;
+            align-items: center;
+        }
+
+        .speed-metrics {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 24px;
+        }
+
+        .metric {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 24px;
+            text-align: center;
+        }
+
+        .metric-value {
+            font-family: 'Syne', sans-serif;
+            font-size: 2.5rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, var(--text-bright), var(--accent-bright));
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+            line-height: 1.1;
+        }
+
+        .metric-unit {
+            font-family: 'Syne', sans-serif;
+            font-size: 1rem;
+            font-weight: 600;
+            -webkit-text-fill-color: var(--cyan);
+        }
+
+        .metric-label {
+            font-size: 0.78rem;
+            color: var(--text-dim);
+            margin-top: 6px;
+        }
+
+        /* =========================================
+           PLATFORMS SECTION
+           ========================================= */
+        .platforms {
+            padding: 100px 24px;
+            text-align: center;
+        }
+
+        .platform-cards {
+            display: flex;
+            justify-content: center;
+            gap: 24px;
+            margin-top: 64px;
+            flex-wrap: wrap;
+        }
+
+        .platform-card {
+            width: 200px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 36px 24px;
+            text-align: center;
+            transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .platform-card:hover {
+            border-color: var(--border-bright);
+            transform: translateY(-4px);
+        }
+
+        .platform-card svg {
+            width: 48px;
+            height: 48px;
+            margin-bottom: 16px;
+            color: var(--text);
+        }
+
+        .platform-card h4 {
+            font-size: 1rem;
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+
+        .platform-card p {
+            font-size: 0.78rem;
+            color: var(--text-dim);
+        }
+
+        /* =========================================
+           CTA SECTION
+           ========================================= */
+        .cta {
+            padding: 120px 24px;
+            text-align: center;
+            position: relative;
+        }
+
+        .cta-box {
+            max-width: 700px;
+            margin: 0 auto;
+            background: linear-gradient(135deg, var(--surface), var(--surface-raised));
+            border: 1px solid var(--border-bright);
+            border-radius: 24px;
+            padding: 72px 48px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .cta-box::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, var(--accent-bright), var(--cyan), transparent);
+        }
+
+        .cta-box::after {
+            content: '';
+            position: absolute;
+            top: -100px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 400px;
+            height: 400px;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(99, 102, 241, 0.06) 0%, transparent 70%);
+            pointer-events: none;
+        }
+
+        .cta h2 {
+            font-size: clamp(1.8rem, 3.5vw, 2.5rem);
+            font-weight: 800;
+            margin-bottom: 16px;
+            position: relative;
+        }
+
+        .cta p {
+            color: var(--text-dim);
+            font-size: 1.05rem;
+            margin-bottom: 36px;
+            position: relative;
+            line-height: 1.7;
+        }
+
+        .cta-actions {
+            display: flex;
+            gap: 16px;
+            justify-content: center;
+            flex-wrap: wrap;
+            position: relative;
+        }
+
+        /* =========================================
+           FOOTER
+           ========================================= */
+        footer {
+            padding: 48px 24px;
+            border-top: 1px solid var(--border);
+        }
+
+        footer .container {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .footer-left {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.8rem;
+            color: var(--text-dim);
+        }
+
+        .footer-links {
+            display: flex;
+            gap: 24px;
+            list-style: none;
+        }
+
+        .footer-links a {
+            color: var(--text-dim);
+            text-decoration: none;
+            font-size: 0.8rem;
+            transition: color 0.2s;
+        }
+
+        .footer-links a:hover {
+            color: var(--text-bright);
+        }
+
+        /* =========================================
+           CONSTELLATION LINE (decorative)
+           ========================================= */
+        .constellation {
+            position: absolute;
+            pointer-events: none;
+            opacity: 0.15;
+        }
+
+        /* =========================================
+           ANIMATIONS
+           ========================================= */
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; box-shadow: 0 0 8px var(--cyan); }
+            50% { opacity: 0.5; box-shadow: 0 0 4px var(--cyan); }
+        }
+
+        .reveal {
+            opacity: 0;
+            transform: translateY(40px);
+            transition: all 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .reveal.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* =========================================
+           RESPONSIVE
+           ========================================= */
+        @media (max-width: 900px) {
+            .features-grid {
+                grid-template-columns: 1fr 1fr;
+            }
+
+            .speed .container {
+                grid-template-columns: 1fr;
+                gap: 48px;
+            }
+
+            .preview-body {
+                grid-template-columns: 1fr;
+                height: auto;
+            }
+
+            .preview-sidebar,
+            .preview-panel {
+                display: none;
+            }
+
+            .preview-body {
+                grid-template-columns: 1fr;
+            }
+
+            .nav-links {
+                display: none;
+            }
+        }
+
+        @media (max-width: 640px) {
+            .features-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .speed-metrics {
+                grid-template-columns: 1fr 1fr;
+            }
+
+            .platform-cards {
+                gap: 12px;
+            }
+
+            .platform-card {
+                width: 160px;
+                padding: 24px 16px;
+            }
+
+            .cta-box {
+                padding: 48px 24px;
+            }
+
+            footer .container {
+                flex-direction: column;
+                gap: 16px;
+                text-align: center;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Star field canvas -->
+    <canvas id="starfield"></canvas>
+    <div class="nebula"></div>
+
+    <div class="content">
+        <!-- Navigation -->
+        <nav id="nav">
+            <div class="container">
+                <a href="#" class="logo">
+                    <div class="logo-icon">
+                        <img src="../packages/app-desktop/src-tauri/icons/orion.svg" alt="Orion Logo" width="36" height="36" style="border-radius: 8px;">
+                    </div>
+                    <span class="logo-text">Orion <span>Explorer</span></span>
+                </a>
+                <ul class="nav-links">
+                    <li><a href="#features">Features</a></li>
+                    <li><a href="#performance">Performance</a></li>
+                    <li><a href="#platforms">Platforms</a></li>
+                    <li><a href="https://github.com" class="btn btn-ghost" style="padding: 8px 20px;">GitHub</a></li>
+                    <li><a href="#download" class="btn btn-primary" style="padding: 8px 20px;">Download</a></li>
+                </ul>
+            </div>
+        </nav>
+
+        <!-- Hero -->
+        <section class="hero">
+            <div class="hero-badge">
+                <span class="dot"></span>
+                Now in public beta — v0.1.0
+            </div>
+            <h1>Navigate Your<br><span class="gradient-text">Universe of Files</span></h1>
+            <p class="hero-subtitle">
+                A cross-platform file manager built for power users.
+                Blazing fast, beautifully crafted, and designed for the way you actually work.
+            </p>
+            <div class="hero-actions">
+                <a href="#download" class="btn btn-primary btn-large">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
+                    Download for Free
+                </a>
+                <a href="#features" class="btn btn-ghost btn-large">
+                    Explore Features
+                </a>
+            </div>
+            <div class="hero-platforms">
+                <svg viewBox="0 0 24 24" fill="currentColor"><path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.8-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M13 3.5c.73-.83 1.94-1.46 2.94-1.5.13 1.17-.34 2.35-1.04 3.19-.69.85-1.83 1.51-2.95 1.42-.15-1.15.41-2.35 1.05-3.11z"/></svg>
+                <svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 5.548v12.904l8.004 4.451L3 18.452V5.548zm9-4.45L3.004 5.55l8.996 4.45 9-4.45L12.004 1.1l-.008-.002zM21 5.548l-8 4.452v12.903L21 18.452V5.548z"/></svg>
+                <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12.504 0c-.155 0-.315.008-.48.021-4.226.333-3.105 4.807-3.17 6.298-.076 1.092-.3 1.953-1.05 3.02-.885 1.051-2.127 2.75-2.716 4.521-.278.832-.41 1.684-.287 2.489a.424.424 0 00-.11.135c-.26.268-.45.6-.663.839-.073.076-.263.2-.407.44-.112.188-.183.355-.226.49-.137.41-.14.793-.022 1.11.118.317.361.514.652.614a2.416 2.416 0 00.559.074c.164 0 .3-.029.396-.074.148-.065.246-.135.32-.195a3.31 3.31 0 00.249-.249c.126-.145.267-.3.41-.44.214-.239.44-.45.663-.839.144-.24.335-.364.407-.44.213-.2.37-.4.555-.668.073-.106.152-.235.2-.395.138.35.355.668.597.96.225.268.478.505.726.717a7.727 7.727 0 001.395 1.003c.464.264.954.482 1.445.654.074.027.15.052.224.078v.002c-.042.07-.084.135-.127.2a5.49 5.49 0 01-.65.767c-.322.313-.65.6-.898.99-.246.385-.378.844-.234 1.395.186.71.698 1.01 1.17 1.01a2.76 2.76 0 001.386-.396c.168-.097.34-.233.524-.404.255-.238.458-.524.596-.838a2.83 2.83 0 00.201-.894c.02-.327-.055-.67-.161-.99l-.023-.066a7.094 7.094 0 00-.231-.536 17.04 17.04 0 00-.346-.693c-.05-.093-.1-.18-.148-.268.128-.033.254-.064.38-.1a7.81 7.81 0 002.004-.858c.39-.225.79-.504 1.08-.846.29-.343.483-.759.483-1.215 0-.343-.094-.636-.222-.904a3.187 3.187 0 00-.547-.743 7.44 7.44 0 00-1.544-1.217 10.264 10.264 0 00-1.694-.8c-.072-.026-.145-.053-.218-.078.047-.086.1-.174.152-.268a8.51 8.51 0 00.596-1.343c.2-.619.365-1.326.365-2.074 0-.655-.125-1.209-.32-1.706a6.558 6.558 0 00-.795-1.413C14.314 4.573 13.05 3.1 12.504 0z"/></svg>
+                macOS, Windows, Linux
+            </div>
+        </section>
+
+        <!-- App Preview -->
+        <section class="app-preview">
+            <div class="container">
+                <div class="preview-window">
+                    <div class="preview-titlebar">
+                        <div class="preview-dots">
+                            <span></span><span></span><span></span>
+                        </div>
+                        <div class="preview-title">Orion Explorer — ~/projects/orion</div>
+                        <div style="width: 52px"></div>
+                    </div>
+                    <div class="preview-body">
+                        <!-- Sidebar -->
+                        <div class="preview-sidebar">
+                            <div class="preview-sidebar-section">
+                                <div class="preview-sidebar-label">Favorites</div>
+                                <div class="preview-sidebar-item">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+                                    Home
+                                </div>
+                                <div class="preview-sidebar-item">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18"/></svg>
+                                    Desktop
+                                </div>
+                                <div class="preview-sidebar-item">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/></svg>
+                                    Documents
+                                </div>
+                                <div class="preview-sidebar-item">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
+                                    Downloads
+                                </div>
+                                <div class="preview-sidebar-item active">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m22 13.29-3.33-10a.42.42 0 0 0-.14-.18.38.38 0 0 0-.22-.11.39.39 0 0 0-.23.07.42.42 0 0 0-.14.18l-2.26 6.67H8.32L6.1 3.26a.42.42 0 0 0-.1-.18.38.38 0 0 0-.26-.08.39.39 0 0 0-.23.07.42.42 0 0 0-.14.18L2 13.29a.74.74 0 0 0 .27.83L12 21l9.69-6.88a.71.71 0 0 0 .31-.83Z"/></svg>
+                                    Projects
+                                </div>
+                            </div>
+                            <div class="preview-sidebar-section">
+                                <div class="preview-sidebar-label">Volumes</div>
+                                <div class="preview-sidebar-item">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5V19A9 3 0 0 0 21 19V5"/><path d="M3 12A9 3 0 0 0 21 12"/></svg>
+                                    Macintosh HD
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Main -->
+                        <div class="preview-main">
+                            <div class="preview-toolbar">
+                                <div class="preview-nav-btn">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 18-6-6 6-6"/></svg>
+                                </div>
+                                <div class="preview-nav-btn">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 18 6-6-6-6"/></svg>
+                                </div>
+                                <div class="preview-nav-btn">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m18 15-6-6-6 6"/></svg>
+                                </div>
+                                <div class="preview-addressbar">
+                                    ~/<span>projects</span>/orion
+                                </div>
+                            </div>
+                            <div class="preview-filelist">
+                                <div class="preview-file-header">
+                                    <span>Name</span>
+                                    <span style="text-align:right">Size</span>
+                                    <span style="text-align:right">Modified</span>
+                                </div>
+                                <div class="preview-file-row">
+                                    <div class="preview-file-name"><span class="preview-file-icon folder">&#128193;</span> .claude</div>
+                                    <div class="preview-file-size">—</div>
+                                    <div class="preview-file-date">Mar 8, 2026</div>
+                                </div>
+                                <div class="preview-file-row">
+                                    <div class="preview-file-name"><span class="preview-file-icon folder">&#128193;</span> docs</div>
+                                    <div class="preview-file-size">—</div>
+                                    <div class="preview-file-date">Mar 8, 2026</div>
+                                </div>
+                                <div class="preview-file-row">
+                                    <div class="preview-file-name"><span class="preview-file-icon folder">&#128193;</span> packages</div>
+                                    <div class="preview-file-size">—</div>
+                                    <div class="preview-file-date">Mar 8, 2026</div>
+                                </div>
+                                <div class="preview-file-row selected">
+                                    <div class="preview-file-name"><span class="preview-file-icon folder">&#128193;</span> src-tauri</div>
+                                    <div class="preview-file-size">—</div>
+                                    <div class="preview-file-date">Mar 8, 2026</div>
+                                </div>
+                                <div class="preview-file-row">
+                                    <div class="preview-file-name"><span class="preview-file-icon folder">&#128193;</span> website</div>
+                                    <div class="preview-file-size">—</div>
+                                    <div class="preview-file-date">Mar 8, 2026</div>
+                                </div>
+                                <div class="preview-file-row">
+                                    <div class="preview-file-name"><span class="preview-file-icon md">MD</span> CLAUDE.md</div>
+                                    <div class="preview-file-size">4.2 KB</div>
+                                    <div class="preview-file-date">Mar 8, 2026</div>
+                                </div>
+                                <div class="preview-file-row">
+                                    <div class="preview-file-name"><span class="preview-file-icon toml">TM</span> Cargo.toml</div>
+                                    <div class="preview-file-size">620 B</div>
+                                    <div class="preview-file-date">Mar 8, 2026</div>
+                                </div>
+                                <div class="preview-file-row">
+                                    <div class="preview-file-name"><span class="preview-file-icon json">JS</span> package.json</div>
+                                    <div class="preview-file-size">512 B</div>
+                                    <div class="preview-file-date">Mar 8, 2026</div>
+                                </div>
+                                <div class="preview-file-row">
+                                    <div class="preview-file-name"><span class="preview-file-icon lock">LK</span> pnpm-lock.yaml</div>
+                                    <div class="preview-file-size">48 KB</div>
+                                    <div class="preview-file-date">Mar 8, 2026</div>
+                                </div>
+                                <div class="preview-file-row">
+                                    <div class="preview-file-name"><span class="preview-file-icon ts">TS</span> vite.config.ts</div>
+                                    <div class="preview-file-size">1.1 KB</div>
+                                    <div class="preview-file-date">Mar 8, 2026</div>
+                                </div>
+                            </div>
+                            <div class="preview-statusbar">
+                                10 items &nbsp;&middot;&nbsp; 1 selected &nbsp;&middot;&nbsp; src-tauri
+                            </div>
+                        </div>
+
+                        <!-- Preview Panel -->
+                        <div class="preview-panel">
+                            <div class="preview-panel-icon">&#128193;</div>
+                            <div class="preview-panel-name">src-tauri</div>
+                            <div class="preview-panel-type">Folder</div>
+                            <dl class="preview-panel-meta">
+                                <div class="preview-panel-row"><dt>Contains</dt><dd>6 items</dd></div>
+                                <div class="preview-panel-row"><dt>Size</dt><dd>1.2 MB</dd></div>
+                                <div class="preview-panel-row"><dt>Modified</dt><dd>Mar 8, 2026</dd></div>
+                                <div class="preview-panel-row"><dt>Path</dt><dd style="font-size:0.65rem;word-break:break-all">~/projects/orion/src-tauri</dd></div>
+                            </dl>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Features -->
+        <section class="features" id="features">
+            <div class="container">
+                <div class="reveal">
+                    <div class="section-label">Features</div>
+                    <h2 class="section-title">Everything a file manager<br>should have been.</h2>
+                    <p class="section-desc">
+                        Built from scratch for the way power users actually work. No compromises, no bloat, no subscriptions.
+                    </p>
+                </div>
+                <div class="features-grid">
+                    <div class="feature-card reveal">
+                        <div class="feature-icon blue">
+                            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m13 2-2 2.5h3L12 7"/><path d="M10 14v-3"/><path d="M14 14v-3"/><path d="M11 19c-1.7 0-3-1.3-3-3v-2h8v2c0 1.7-1.3 3-3 3Z"/><path d="M12 22v-3"/></svg>
+                        </div>
+                        <h3>Blazing Fast</h3>
+                        <p>Rust-powered filesystem operations. Loads 10,000 files in under 100ms. Virtual scrolling handles millions.</p>
+                    </div>
+                    <div class="feature-card reveal">
+                        <div class="feature-icon cyan">
+                            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" x2="8" y1="21" y2="17"/><line x1="16" x2="16" y1="21" y2="17"/><line x1="12" x2="12" y1="21" y2="17"/></svg>
+                        </div>
+                        <h3>Truly Cross-Platform</h3>
+                        <p>One app that works identically on macOS, Windows, and Linux. Your muscle memory travels with you.</p>
+                    </div>
+                    <div class="feature-card reveal">
+                        <div class="feature-icon purple">
+                            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 12h18"/></svg>
+                        </div>
+                        <h3>Dual-Pane Mode</h3>
+                        <p>Split your view. Drag between panes. Copy, move, and compare files side-by-side like a pro.</p>
+                    </div>
+                    <div class="feature-card reveal">
+                        <div class="feature-icon cyan">
+                            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+                        </div>
+                        <h3>Tabs & Navigation</h3>
+                        <p>Open multiple locations in tabs. Breadcrumb navigation, history, and an editable address bar.</p>
+                    </div>
+                    <div class="feature-card reveal">
+                        <div class="feature-icon blue">
+                            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 12a1 1 0 0 0-1 1v1a1 1 0 0 1-1 1 1 1 0 0 1 1 1v1a1 1 0 0 0 1 1"/><path d="M14 18a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1 1 1 0 0 1-1-1v-1a1 1 0 0 0-1-1"/></svg>
+                        </div>
+                        <h3>Smart Preview</h3>
+                        <p>Preview images, code with syntax highlighting, and text files without leaving the file manager.</p>
+                    </div>
+                    <div class="feature-card reveal">
+                        <div class="feature-icon purple">
+                            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.376 3.622a1 1 0 0 1 3.002 3.002L7.368 18.635a2 2 0 0 1-.855.506l-2.872.838a.5.5 0 0 1-.62-.62l.838-2.872a2 2 0 0 1 .506-.854z"/></svg>
+                        </div>
+                        <h3>Keyboard First</h3>
+                        <p>Every action has a shortcut. Navigate, select, copy, rename — all without touching your mouse.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Performance -->
+        <section class="speed" id="performance">
+            <div class="container">
+                <div class="reveal">
+                    <div class="section-label">Performance</div>
+                    <h2 class="section-title">Built on Rust.<br>Fast by default.</h2>
+                    <p class="section-desc">
+                        The filesystem layer is written in Rust, compiled to native code.
+                        The UI is web-tech powered by system webviews — no Electron, no Chrome, no bloat.
+                    </p>
+                </div>
+                <div class="speed-metrics reveal">
+                    <div class="metric">
+                        <div class="metric-value">&lt;100<span class="metric-unit">ms</span></div>
+                        <div class="metric-label">Directory load (10K files)</div>
+                    </div>
+                    <div class="metric">
+                        <div class="metric-value">&lt;500<span class="metric-unit">ms</span></div>
+                        <div class="metric-label">Cold startup time</div>
+                    </div>
+                    <div class="metric">
+                        <div class="metric-value">60<span class="metric-unit">fps</span></div>
+                        <div class="metric-label">Scroll performance</div>
+                    </div>
+                    <div class="metric">
+                        <div class="metric-value">~15<span class="metric-unit">MB</span></div>
+                        <div class="metric-label">App bundle size</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Platforms -->
+        <section class="platforms" id="platforms">
+            <div class="container">
+                <div class="reveal">
+                    <div class="section-label">Platforms</div>
+                    <h2 class="section-title">One app. Every desktop.</h2>
+                    <p class="section-desc" style="margin-left:auto;margin-right:auto;">
+                        Native performance on every platform. Same interface, same shortcuts, same experience.
+                    </p>
+                </div>
+                <div class="platform-cards reveal">
+                    <div class="platform-card">
+                        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.8-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M13 3.5c.73-.83 1.94-1.46 2.94-1.5.13 1.17-.34 2.35-1.04 3.19-.69.85-1.83 1.51-2.95 1.42-.15-1.15.41-2.35 1.05-3.11z"/></svg>
+                        <h4>macOS</h4>
+                        <p>Intel &amp; Apple Silicon</p>
+                    </div>
+                    <div class="platform-card">
+                        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 5.548v12.904l8.004 4.451L3 18.452V5.548zm9-4.45L3.004 5.55l8.996 4.45 9-4.45L12.004 1.1l-.008-.002zM21 5.548l-8 4.452v12.903L21 18.452V5.548z"/></svg>
+                        <h4>Windows</h4>
+                        <p>Windows 10 &amp; 11</p>
+                    </div>
+                    <div class="platform-card">
+                        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12.504 0c-.155 0-.315.008-.48.021-4.226.333-3.105 4.807-3.17 6.298-.076 1.092-.3 1.953-1.05 3.02-.885 1.051-2.127 2.75-2.716 4.521-.278.832-.41 1.684-.287 2.489a.424.424 0 00-.11.135c-.26.268-.45.6-.663.839-.073.076-.263.2-.407.44-.112.188-.183.355-.226.49-.137.41-.14.793-.022 1.11.118.317.361.514.652.614a2.416 2.416 0 00.559.074c.164 0 .3-.029.396-.074.148-.065.246-.135.32-.195a3.31 3.31 0 00.249-.249c.126-.145.267-.3.41-.44.214-.239.44-.45.663-.839.144-.24.335-.364.407-.44.213-.2.37-.4.555-.668.073-.106.152-.235.2-.395.138.35.355.668.597.96.225.268.478.505.726.717a7.727 7.727 0 001.395 1.003c.464.264.954.482 1.445.654.074.027.15.052.224.078v.002c-.042.07-.084.135-.127.2a5.49 5.49 0 01-.65.767c-.322.313-.65.6-.898.99-.246.385-.378.844-.234 1.395.186.71.698 1.01 1.17 1.01a2.76 2.76 0 001.386-.396c.168-.097.34-.233.524-.404.255-.238.458-.524.596-.838a2.83 2.83 0 00.201-.894c.02-.327-.055-.67-.161-.99l-.023-.066a7.094 7.094 0 00-.231-.536 17.04 17.04 0 00-.346-.693c-.05-.093-.1-.18-.148-.268.128-.033.254-.064.38-.1a7.81 7.81 0 002.004-.858c.39-.225.79-.504 1.08-.846.29-.343.483-.759.483-1.215 0-.343-.094-.636-.222-.904a3.187 3.187 0 00-.547-.743 7.44 7.44 0 00-1.544-1.217 10.264 10.264 0 00-1.694-.8c-.072-.026-.145-.053-.218-.078.047-.086.1-.174.152-.268a8.51 8.51 0 00.596-1.343c.2-.619.365-1.326.365-2.074 0-.655-.125-1.209-.32-1.706a6.558 6.558 0 00-.795-1.413C14.314 4.573 13.05 3.1 12.504 0z"/></svg>
+                        <h4>Linux</h4>
+                        <p>AppImage, .deb, Flatpak</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- CTA -->
+        <section class="cta" id="download">
+            <div class="cta-box reveal">
+                <h2>Start exploring.</h2>
+                <p>Free and open source. Download Orion Explorer and take control of your files.</p>
+                <div class="cta-actions">
+                    <a href="#" class="btn btn-primary btn-large">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
+                        Download v0.1.0
+                    </a>
+                    <a href="#" class="btn btn-ghost btn-large">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/></svg>
+                        View on GitHub
+                    </a>
+                </div>
+            </div>
+        </section>
+
+        <!-- Footer -->
+        <footer>
+            <div class="container">
+                <div class="footer-left">
+                    <img src="../packages/app-desktop/src-tauri/icons/orion.svg" alt="Orion" width="20" height="20" style="border-radius: 4px;">
+                    &copy; 2026 Orion Explorer. Open source under MIT.
+                </div>
+                <ul class="footer-links">
+                    <li><a href="#">Documentation</a></li>
+                    <li><a href="#">Changelog</a></li>
+                    <li><a href="#">GitHub</a></li>
+                </ul>
+            </div>
+        </footer>
+    </div>
+
+    <script>
+        // =========================================
+        // STAR FIELD
+        // =========================================
+        const canvas = document.getElementById('starfield');
+        const ctx = canvas.getContext('2d');
+        let stars = [];
+        let shootingStars = [];
+
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+
+        function createStars(count) {
+            stars = [];
+            for (let i = 0; i < count; i++) {
+                stars.push({
+                    x: Math.random() * canvas.width,
+                    y: Math.random() * canvas.height,
+                    radius: Math.random() * 1.2 + 0.3,
+                    opacity: Math.random() * 0.6 + 0.2,
+                    twinkleSpeed: Math.random() * 0.02 + 0.005,
+                    twinkleOffset: Math.random() * Math.PI * 2,
+                });
+            }
+        }
+
+        function createShootingStar() {
+            if (Math.random() > 0.003) return;
+            shootingStars.push({
+                x: Math.random() * canvas.width,
+                y: Math.random() * canvas.height * 0.5,
+                length: Math.random() * 80 + 40,
+                speed: Math.random() * 8 + 4,
+                angle: Math.PI / 4 + (Math.random() - 0.5) * 0.3,
+                opacity: 1,
+                decay: 0.015 + Math.random() * 0.01,
+            });
+        }
+
+        function drawStars(time) {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // Stars
+            for (const star of stars) {
+                const twinkle = Math.sin(time * star.twinkleSpeed + star.twinkleOffset);
+                const opacity = star.opacity + twinkle * 0.15;
+                ctx.beginPath();
+                ctx.arc(star.x, star.y, star.radius, 0, Math.PI * 2);
+                ctx.fillStyle = `rgba(200, 210, 255, ${Math.max(0.05, opacity)})`;
+                ctx.fill();
+            }
+
+            // Shooting stars
+            for (let i = shootingStars.length - 1; i >= 0; i--) {
+                const s = shootingStars[i];
+                const endX = s.x + Math.cos(s.angle) * s.length;
+                const endY = s.y + Math.sin(s.angle) * s.length;
+
+                const gradient = ctx.createLinearGradient(s.x, s.y, endX, endY);
+                gradient.addColorStop(0, `rgba(255, 255, 255, ${s.opacity})`);
+                gradient.addColorStop(1, `rgba(255, 255, 255, 0)`);
+
+                ctx.beginPath();
+                ctx.moveTo(s.x, s.y);
+                ctx.lineTo(endX, endY);
+                ctx.strokeStyle = gradient;
+                ctx.lineWidth = 1.5;
+                ctx.stroke();
+
+                s.x += Math.cos(s.angle) * s.speed;
+                s.y += Math.sin(s.angle) * s.speed;
+                s.opacity -= s.decay;
+
+                if (s.opacity <= 0 || s.x > canvas.width || s.y > canvas.height) {
+                    shootingStars.splice(i, 1);
+                }
+            }
+
+            createShootingStar();
+        }
+
+        function animate(time) {
+            drawStars(time);
+            requestAnimationFrame(animate);
+        }
+
+        resizeCanvas();
+        createStars(200);
+        requestAnimationFrame(animate);
+        window.addEventListener('resize', () => {
+            resizeCanvas();
+            createStars(200);
+        });
+
+        // =========================================
+        // NAV SCROLL EFFECT
+        // =========================================
+        const nav = document.getElementById('nav');
+        window.addEventListener('scroll', () => {
+            nav.classList.toggle('scrolled', window.scrollY > 40);
+        });
+
+        // =========================================
+        // SCROLL REVEAL
+        // =========================================
+        const reveals = document.querySelectorAll('.reveal');
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach((entry, i) => {
+                if (entry.isIntersecting) {
+                    setTimeout(() => {
+                        entry.target.classList.add('visible');
+                    }, i * 80);
+                    observer.unobserve(entry.target);
+                }
+            });
+        }, { threshold: 0.15 });
+
+        reveals.forEach(el => observer.observe(el));
+    </script>
+</body>
+</html>

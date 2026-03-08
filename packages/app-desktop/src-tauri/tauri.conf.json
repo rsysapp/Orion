@@ -1,0 +1,41 @@
+{
+    "$schema": "https://raw.githubusercontent.com/nicholasalx/tauri/dev/crates/tauri-config-schema/schema.json",
+    "productName": "Orion Explorer",
+    "version": "0.1.0",
+    "identifier": "com.orion.explorer",
+    "build": {
+        "beforeDevCommand": "pnpm dev",
+        "beforeBuildCommand": "pnpm build",
+        "devUrl": "http://localhost:5173",
+        "frontendDist": "../dist"
+    },
+    "app": {
+        "windows": [
+            {
+                "label": "main",
+                "title": "Orion Explorer",
+                "width": 1200,
+                "height": 800,
+                "minWidth": 800,
+                "minHeight": 600,
+                "resizable": true,
+                "fullscreen": false
+            }
+        ],
+        "security": {
+            "csp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: asset: https://asset.localhost",
+            "capabilities": [
+                {
+                    "identifier": "main-capability",
+                    "description": "Main window capabilities",
+                    "windows": ["main"],
+                    "permissions": [
+                        "core:default",
+                        "dialog:default",
+                        "shell:allow-open"
+                    ]
+                }
+            ]
+        }
+    }
+}
