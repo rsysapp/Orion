@@ -36,6 +36,7 @@ coverage/
 
 # Docs
 docs/
-
+CLAUDE.md
 # Misc
 *.log
+.orion_explorer_prd.md
